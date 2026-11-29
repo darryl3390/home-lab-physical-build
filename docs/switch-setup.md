@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Model | Aruba 2530-24G-PoE+ (J9773A) |
-| Firmware | YA.16.11.0004 (upgrade pending; see [risk register](risk-register.md)) |
+| Firmware | YA.16.11.0004 (upgrade deferred, risk accepted; see [risk register](risk-register.md)) |
 | Role | Layer 2 access switch; all routing on the firewall |
 | Access | Serial console (9600 baud), SSH and web interface on VLAN 10 only |
 
@@ -122,7 +122,7 @@ The running configuration was captured with `no page` and `show running-config`,
 
 ## Open items
 
-- Firmware upgrade to the newest YA.16.11 release (vendor portal account pending identity validation)
+- Firmware upgrade to the newest YA.16.11 release: risk accepted for now because the vendor portal could not be accessed with a personal account; remedies and controls are in the [risk register](risk-register.md) (R-02)
 - Web interface limited to HTTPS before promotion
 - NTP and syslog to the firewall and SIEM
 - Mirror port for Security Onion
