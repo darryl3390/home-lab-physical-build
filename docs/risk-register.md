@@ -10,6 +10,7 @@ Known risks in the lab, the decision taken on each, and the controls in place. R
 | R-04 | Firewall depends on an alpha community driver for its ports | Medium | Medium | Accept for the lab phase | Firewall stays behind the ISP gateway until validated; fallback hardware identified | Open |
 | R-05 | Used hardware may retain previous owners' data or settings | Medium | Medium | Mitigate | Factory reset and verification on arrival; previous login history observed to survive a switch reset | Mitigated for the switch |
 | R-07 | Factory-default SNMP community "public" with read-write access left enabled | Medium | High | Remediate | Community removed and verified with `show snmp-server`; baselines reviewed line by line before commit | Mitigated Nov 29, 2026 |
+| R-08 | MoCA adapters on a default band interfere with the cable modem on the shared coax | Medium | High (household-wide outage) | Remediate | Adapters restricted to D-High with a 1450 MHz starting frequency; band settings documented and re-applied after any reset; see IR-2026-002 | Mitigated Nov 30, 2026 |
 | R-06 | Firmware from unofficial sources could be tampered with | Low | High | Avoid | Firmware only from the vendor portal; checksums verified before install | In place |
 
 **Scale:** Likelihood and Impact are rated Low, Medium or High.

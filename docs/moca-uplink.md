@@ -36,4 +36,19 @@ Throughput and idle latency match a direct connection. Latency under load ran hi
 
 **Lesson learned:** the first attempt broke the link. Both adapters share the same default management address, so with the coax connected, the browser could reach either one, and they ended up with mismatched settings. The fix was a factory reset of both, then configuring each with the laptop cabled directly to it and its coax unplugged.
 
+## Frequency band configuration
+
+| Setting | Value | Why |
+|---|---|---|
+| Scan list | D-High only (about 1350–1675 MHz) | Farthest band from the cable modem's frequencies on the shared coax |
+| Last operating frequency | 1450 MHz | Starts the link inside D-High instead of a remembered default |
+
+After the November 28 reset, the adapters defaulted to D-Ext, D-Low and D-High and settled at 1150 MHz, which degraded the household internet connection. See [IR-2026-002](incidents/IR-2026-002-moca-modem-interference.md). After restricting them to D-High:
+
+| Test (November 30, 2026) | Download | Upload | Idle latency | Latency under load (down / up) |
+|---|---|---|---|---|
+| Through MoCA, D-High | 932.92 Mbps | 50.92 Mbps | 17 ms | 44 / 96 ms |
+
+**After any adapter reset, re-apply the band settings before reconnecting the coax.**
+
 The filter remains an open item if the entry point becomes accessible; see the [risk register](risk-register.md).
