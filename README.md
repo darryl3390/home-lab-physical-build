@@ -64,13 +64,14 @@ Each VLAN has its own /24 subnet, numbered to match the VLAN ID, with the gatewa
 | [docs/moca-uplink.md](docs/moca-uplink.md) | Ethernet over coax between rooms: performance baseline and encryption |
 | [docs/rack-layout.md](docs/rack-layout.md) | Rack elevation and cabling conventions |
 | [docs/risk-register.md](docs/risk-register.md) | Known risks, decisions and compensating controls |
+| [docs/incidents/](docs/incidents/) | Incident reports: IR-2026-002, MoCA adapters degrading the household connection |
 | [configs/](configs/) | Sanitized configuration baselines |
 | [scripts/sanitize-config.sh](scripts/sanitize-config.sh) | Strips credentials and addresses from a config before it is committed |
 
 ## Progress
 
 - [x] Rack and PDU assembled
-- [x] MoCA uplink installed, speed-tested and encrypted
+- [x] MoCA uplink installed, speed-tested and encrypted; band interference incident resolved (IR-2026-002)
 - [x] Switch reset, hardened, segmented and verified; baseline saved
 - [ ] Access point: Instant setup and SSID-to-VLAN mapping
 - [ ] Firewall: OPNsense install, VLAN gateways, firewall rules
