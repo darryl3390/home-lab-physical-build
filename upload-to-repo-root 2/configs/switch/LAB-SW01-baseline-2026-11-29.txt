@@ -1,0 +1,112 @@
+Running configuration:
+
+; J9773A Configuration Editor; Created on release #YA.16.11.0004
+; Ver #14:41.44.00.04.19.02.13.98.82.34.61.18.28.f3.84.9c.63.ff.37.27:05
+hostname "LAB-SW01"
+banner motd "Authorized access only\n"
+no telnet-server
+time daylight-time-rule continental-us-and-canada
+time timezone -300
+interface 5
+   disable
+   exit
+interface 6
+   disable
+   exit
+interface 7
+   disable
+   exit
+interface 8
+   disable
+   exit
+interface 9
+   disable
+   exit
+interface 10
+   disable
+   exit
+interface 11
+   disable
+   exit
+interface 12
+   disable
+   exit
+interface 13
+   disable
+   exit
+interface 14
+   disable
+   exit
+interface 15
+   disable
+   exit
+interface 16
+   disable
+   exit
+interface 17
+   disable
+   exit
+interface 18
+   disable
+   exit
+interface 19
+   disable
+   exit
+interface 22
+   disable
+   exit
+interface 23
+   disable
+   exit
+interface 25
+   disable
+   exit
+interface 26
+   disable
+   exit
+interface 27
+   disable
+   exit
+interface 28
+   disable
+   exit
+vlan 1
+   name "DEFAULT_VLAN"
+   no untagged 1-4,20-21
+   untagged 5-19,22-28
+   no ip address
+   exit
+vlan 10
+   name "MGMT"
+   untagged 1-2,20
+   tagged 24
+   ip address <IP> <IP>
+   exit
+vlan 20
+   name "HOME"
+   tagged 20,24
+   no ip address
+   exit
+vlan 30
+   name "IOT"
+   tagged 20,24
+   no ip address
+   exit
+vlan 40
+   name "GUEST"
+   tagged 20,24
+   no ip address
+   exit
+vlan 50
+   name "LAB"
+   untagged 3-4,21
+   tagged 24
+   no ip address
+   exit
+spanning-tree
+no tftp server
+no dhcp config-file-update
+no dhcp image-file-update
+no dhcp tr69-acs-url
+password manager
+password operator
