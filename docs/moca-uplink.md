@@ -8,7 +8,7 @@ The ISP gateway and the lab are in different rooms, and the walls could not be d
 
 ## Wiring
 
-1. **Room 1:** ISP gateway → unmanaged switch → MoCA adapter 1; adapter 1's coax on the splitter's free output.
+1. **Room 1:** ISP gateway LAN port → MoCA adapter 1; adapter 1's coax on the splitter's free output. The household's unmanaged switch is not in this path.
 2. **Coax:** the signal crosses the existing house wiring.
 3. **Room 2:** wall coax → MoCA adapter 2 → firewall WAN port.
 
@@ -51,4 +51,15 @@ After the November 28 reset, the adapters defaulted to D-Ext, D-Low and D-High a
 
 **After any adapter reset, re-apply the band settings before reconnecting the coax.**
 
+**Update, Dec 2, 2026:** the household slowdown returned with the band settings confirmed unchanged on both adapters, so band selection reduced the interference without eliminating it. The likely cause is the MoCA signal reaching the cable modem's input at full strength and overloading its receiver. The uplink is disconnected until a MoCA filter (rated for MoCA 2.5, passing the cable band) is installed on the modem's coax input; see R-08 in the [risk register](risk-register.md).
+
 The filter remains an open item if the entry point becomes accessible; see the [risk register](risk-register.md).
+
+## Evidence
+
+| | |
+|---|---|
+| Enhanced Privacy enabled (per-band legacy security off) | ![Enhanced Privacy](images/moca/05-enhanced-privacy-enabled.jpg) |
+| Lab uplink after the band fix: 932.92 / 50.92 Mbps | ![Lab uplink](images/moca/07-lab-uplink-after-fix.png) |
+
+The full before-and-after set is in [IR-2026-002](incidents/IR-2026-002-moca-modem-interference.md#evidence).

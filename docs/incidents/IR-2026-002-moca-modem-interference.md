@@ -79,3 +79,16 @@ The lab uplink matched its original throughput, with lower latency under load th
 - [x] Re-baseline household and lab-uplink speeds
 - [x] Record the band settings in [moca-uplink.md](../moca-uplink.md) and the [risk register](../risk-register.md) (R-08)
 - [ ] After any future MoCA reset, re-apply the band settings before reconnecting the coax
+
+## Evidence
+
+Speed tests from a phone on home Wi-Fi unless noted. Times are from the device status bar.
+
+| Stage | Screenshots |
+|---|---|
+| Nov 24 baseline over MoCA (lab side, wired) | ![Baseline A](../images/moca/01-baseline-2026-11-24-a.png) ![Baseline B](../images/moca/01-baseline-2026-11-24-b.png) |
+| Nov 30, ~2:53–3:04 AM: household degraded with MoCA connected | ![Degraded A](../images/moca/02-degraded-household-a.png) ![Degraded B](../images/moca/02-degraded-household-b.png) ![Degraded C](../images/moca/02-degraded-household-c.png) |
+| ~3:15–3:27 AM: speeds recover with the MoCA coax disconnected | ![Coax off A](../images/moca/03-coax-disconnected-a.png) ![Coax off B](../images/moca/03-coax-disconnected-b.png) |
+| Band scan list before the fix: D-Ext, D-Low and D-High all allowed | ![Scan list](../images/moca/04-band-scan-list-before-fix.jpg) |
+| ~9:07–9:19 AM: household after the fix, MoCA connected | ![After A](../images/moca/06-household-after-fix-a.png) ![After B](../images/moca/06-household-after-fix-b.png) |
+| Lab uplink after the fix (wired through MoCA) | ![Lab uplink](../images/moca/07-lab-uplink-after-fix.png) |

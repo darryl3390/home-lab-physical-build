@@ -120,10 +120,79 @@ The cross-VLAN test proves separation at layer 2: the laptop and the switch shar
 
 The running configuration was captured with `no page` and `show running-config`, saved as a dated file, sanitized with [scripts/sanitize-config.sh](../scripts/sanitize-config.sh) and committed under [configs/](../configs/). It is the reference for future change management.
 
+## 7. HTTPS-only web management (Nov 30, 2026)
+
+Change: replace plain-HTTP web management with HTTPS using a self-signed certificate, then turn HTTP off. Closes risk R-03.
+
+```
+configure terminal
+crypto pki identity-profile LAB-SW01 subject
+   (prompts: common name LAB-SW01, country US; other fields skipped)
+crypto pki enroll-self-signed certificate-name LAB-SW01-web valid-start 11/30/2026 valid-end 11/30/2031
+show crypto pki local-certificate
+web-management ssl
+   (tested HTTPS login before the next step)
+no web-management plaintext
+write memory
+```
+
+**What went wrong and how it was fixed**
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `crypto pki identity-profile LAB-SW01 subject common-name LAB-SW01` returned "incomplete input" | This firmware collects the subject fields through prompts, not on the command line | Ended the command at `subject` and answered the prompts |
+| The first certificate was already expired | The switch clock had reset to its 1990 default after being powered off for racking, and the certificate took its dates from the clock | Set the time zone and clock, removed the certificate, recreated the identity profile and re-enrolled with explicit validity dates |
+| "Identity profile or subject must be present" on re-enroll | Removing the certificate also cleared the identity profile | Recreated the profile, then enrolled |
+| Chrome showed ERR_INTERNET_DISCONNECTED; Safari worked | Wi-Fi was off and the Ethernet port had no router, so Chrome treated the Mac as offline and never tried the local address | Turned Wi-Fi back on; Ethernet stays on the management subnet |
+
+**Verification**
+
+| Test | Expected | Result |
+|---|---|---|
+| `show crypto pki local-certificate` | LAB-SW01-web installed, valid from Nov 30, 2026 | Pass |
+| `https://` to the management address | Certificate warning (self-signed), then login | Pass |
+| `http://` to the management address | No response | Pass |
+| Running configuration | `no web-management` and `web-management ssl` present | Pass |
+
+Baseline after the change: [LAB-SW01-baseline-2026-11-30.txt](../configs/switch/LAB-SW01-baseline-2026-11-30.txt). Compared with the Nov 29 baseline, the only difference is the two web-management lines.
+
+**Follow-up:** the clock does not survive a power loss. Until NTP from the firewall is in place, check `show time` after any power cycle; a wrong clock breaks certificate validity and log timestamps.
+
+## 8. Trunk to the firewall, default gateway and time (Dec 3, 2026)
+
+- **Trunk:** port 24 connects to the firewall's trunk port and carries VLANs 10–50 tagged. It came up at 1000FDx, and the switch reached the firewall's management address over VLAN 10 in 3 ms.
+- **Default gateway:** set to the firewall's management address, so the switch can reach services beyond VLAN 10, such as syslog later.
+- **SNTP:** the switch now asks the firewall for the time (`timesync sntp`, `sntp unicast`, one server at priority 1). `show sntp` confirms the configuration. Sync begins once the firewall's own WAN is online; until then the clock is still set by hand after a power loss.
+
+```
+configure terminal
+ip default-gateway <firewall management address>
+timesync sntp
+sntp unicast
+sntp server priority 1 <firewall management address>
+write memory
+```
+
+Baseline after the change: [LAB-SW01-baseline-2026-12-03.txt](../configs/switch/LAB-SW01-baseline-2026-12-03.txt). Compared with the Nov 30 baseline, the only differences are the three SNTP lines and the default gateway.
+
 ## Open items
 
 - Firmware upgrade to the newest YA.16.11 release: risk accepted for now because the vendor portal could not be accessed with a personal account; remedies and controls are in the [risk register](risk-register.md) (R-02)
-- Web interface limited to HTTPS before promotion
-- NTP and syslog to the firewall and SIEM
+- Confirm SNTP sync once the firewall WAN is online (`show sntp statistics`, `show time`); syslog to the SIEM
 - Mirror port for Security Onion
 - A VLAN for the physical test endpoint
+
+## Evidence
+
+Screenshots captured during setup. Management addresses and browser tabs are cropped out.
+
+| Step | Screenshot |
+|---|---|
+| Recovery settings checked before the reset | ![Front-panel security](images/switch/01-front-panel-security-before-reset.png) |
+| Boot ROM version recorded | ![Boot ROM](images/switch/02-boot-rom-version.png) |
+| Factory-default boot after a successful reset | ![Factory default boot](images/switch/03-factory-default-boot.png) |
+| Manager credentials forced on first boot | ![Credentials prompt](images/switch/04-manager-credentials-prompt.png) |
+| TFTP and TR-69 disabled automatically once a password was set | ![TFTP disabled](images/switch/05-tftp-tr69-auto-disabled.png) |
+| Web dashboard: PoE, fans and ports healthy, no intrusion events | ![Dashboard status](images/switch/06-web-dashboard-status.jpg) |
+| Web dashboard: CPU, memory, zero TX drops and RX errors | ![Dashboard health](images/switch/07-web-dashboard-health.jpg) |
+| Sanitizer run on the baseline: no secrets found | ![Sanitizer](images/switch/08-sanitizer-no-secrets.png) |

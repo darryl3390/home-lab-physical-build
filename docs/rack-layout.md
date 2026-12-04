@@ -23,3 +23,11 @@ Clearance was measured with the rack's printed U markings: four rack units betwe
 - Heavier items toward the front of cantilever shelves; rear vents kept clear.
 - Every cable labeled at both ends with its source and destination port.
 - Devices stay off the network until their setup step, even when racked and powered.
+
+## Photos
+
+| | |
+|---|---|
+| Rack assembled, shelves set | ![Rack assembled](images/rack/01-rack-assembled.jpg) |
+| LAB-SW01 installed with device and port-map labels | ![Switch labeled](images/rack/02-switch-installed-labeled.jpg) |
+| LAB-SW01 front view in the rack | ![Switch front](images/rack/03-switch-installed-front.jpg) |
