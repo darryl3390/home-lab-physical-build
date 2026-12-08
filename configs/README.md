@@ -7,7 +7,8 @@ Sanitized snapshots of each device's configuration. Every file is dated so chang
 | `switch/LAB-SW01-baseline-2026-11-29-before-snmp-fix.txt` | Aruba 2530, before removing the default SNMP community | Nov 29, 2026 |
 | `switch/LAB-SW01-baseline-2026-11-29.txt` | Aruba 2530, after removing the SNMP community | Nov 29, 2026 |
 | `switch/LAB-SW01-baseline-2026-11-30.txt` | Aruba 2530, HTTPS-only web management | Nov 30, 2026 |
-| `switch/LAB-SW01-baseline-2026-12-03.txt` | Aruba 2530, current baseline: default gateway and SNTP from the firewall | Dec 3, 2026 |
+| `switch/LAB-SW01-baseline-2026-12-03.txt` | Aruba 2530: default gateway and SNTP from the firewall | Dec 3, 2026 |
+| `switch/LAB-SW01-baseline-2026-12-08.txt` | Aruba 2530, current baseline: SNTP poll interval shortened to 60 seconds | Dec 8, 2026 |
 
 ## Adding a baseline
 

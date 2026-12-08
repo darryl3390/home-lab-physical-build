@@ -1,6 +1,6 @@
 # Network Security Policy: VLAN Access Matrix
 
-**Status:** implemented on the firewall December 3, 2026; per-zone verification pending. This policy becomes v1.0 once every matrix cell has been tested from a client in each zone.
+**Status:** v1.0, December 7, 2026. Implemented on the firewall December 3 and verified from a client in every zone December 6–7 ([verification.md](verification.md)). E-01 and the L1 syslog allow are verified when they are built.
 
 Traffic between lab VLANs is denied unless this policy allows it. The policy governs every flow that crosses the firewall: between zones, to the firewall itself, and out to the internet. The switch separates traffic at layer 2; this policy decides what may cross at layer 3.
 
@@ -42,7 +42,7 @@ Read each row as "traffic starting in this zone may reach...".
 - **L2:** MGMT devices reach the internet only over HTTPS, for firmware and package updates.
 - **L3:** HOME may start sessions to IOT for casting and device control. IOT can never start sessions to HOME.
 - **L4:** LAB internet runs on its own rule, which is switched off during malware exercises.
-- **L5:** guests cannot reach each other: client isolation on the guest wireless network.
+- **L5:** guests cannot reach each other: access rules on the guest wireless network (verified).
 
 ## Rationale
 
@@ -62,6 +62,16 @@ Read each row as "traffic starting in this zone may reach...".
 | Controls | Logged allows; strong unique passwords; management interfaces listen only on these ports |
 | Status | Reserved in the rule order; added once the workstation has a fixed HOME address |
 
+## Exception E-02: access point firmware upgrades (temporary)
+
+| Field | Value |
+|---|---|
+| Source | The access point's management address only |
+| Destination and ports | Internet (not internal networks) on TCP/UDP 80 and 8200, through an alias |
+| Reason | The access point's cloud firmware upgrade needs ports beyond the HTTPS-only MGMT internet allow (L2); found Dec 6 when an upgrade from end-of-maintenance firmware failed with these ports blocked |
+| Controls | Logged; the rule stays disabled and is enabled only for the duration of an upgrade. The access point takes time from the firewall, so NTP to the internet stays blocked |
+| Review | At each policy review; remove if firmware is loaded locally instead |
+
 ## Implementation
 
 Every zone's rules follow the same ordered pattern on the firewall, so the rule base reads the same everywhere:
@@ -72,7 +82,7 @@ Every zone's rules follow the same ordered pattern on the firewall, so the rule 
 4. Block, and log, anything destined for the firewall itself.
 5. Allow everything that is not internal: the internet.
 
-The built-in anti-lockout rule keeps the web interface reachable from MGMT, and the default "allow everything" rules on MGMT are disabled. See [firewall-setup.md](firewall-setup.md) for the build.
+The built-in anti-lockout rule keeps the web interface reachable from MGMT, and the default "allow everything" rules on MGMT are disabled. GUEST also rejects DNS and DNS over TLS to anything but the firewall (Dec 7), placed above its internet rule; the same rule is planned for HOME, IOT and LAB. See [firewall-setup.md](firewall-setup.md) for the build.
 
 ## Logging, review and exceptions
 
@@ -87,5 +97,5 @@ The built-in anti-lockout rule keeps the web interface reachable from MGMT, and 
 
 ## Open questions
 
-- Casting relies on mDNS, which does not cross VLANs. Does the streaming box belong in HOME or IOT, and is an mDNS repeater needed?
+- Casting relies on mDNS, which does not cross VLANs. Does the streaming box belong in HOME or IOT, and is an mDNS repeater needed? (Seen in practice Dec 7: see the [triage log](triage-log.md).)
 - Should LAB internet default to off and be opened only for updates?

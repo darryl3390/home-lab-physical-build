@@ -162,7 +162,7 @@ Baseline after the change: [LAB-SW01-baseline-2026-11-30.txt](../configs/switch/
 
 - **Trunk:** port 24 connects to the firewall's trunk port and carries VLANs 10–50 tagged. It came up at 1000FDx, and the switch reached the firewall's management address over VLAN 10 in 3 ms.
 - **Default gateway:** set to the firewall's management address, so the switch can reach services beyond VLAN 10, such as syslog later.
-- **SNTP:** the switch now asks the firewall for the time (`timesync sntp`, `sntp unicast`, one server at priority 1). `show sntp` confirms the configuration. Sync begins once the firewall's own WAN is online; until then the clock is still set by hand after a power loss.
+- **SNTP:** the switch now asks the firewall for the time (`timesync sntp`, `sntp unicast`, one server at priority 1). `show sntp` confirms the configuration. Sync was confirmed on Dec 5 once the firewall's WAN came online (`show sntp statistics`: 12 replies received, none dropped; `show time` correct). On Dec 6 the poll interval was shortened to 60 seconds (`sntp 60`), so the clock corrects itself within a minute of the firewall coming up after a power-on; a full cold-start test on Dec 7 passed without manual steps. Baseline: [LAB-SW01-baseline-2026-12-08.txt](../configs/switch/LAB-SW01-baseline-2026-12-08.txt); the only change from Dec 3 is the `sntp 60` line.
 
 ```
 configure terminal
@@ -177,8 +177,8 @@ Baseline after the change: [LAB-SW01-baseline-2026-12-03.txt](../configs/switch/
 
 ## Open items
 
-- Firmware upgrade to the newest YA.16.11 release: risk accepted for now because the vendor portal could not be accessed with a personal account; remedies and controls are in the [risk register](risk-register.md) (R-02)
-- Confirm SNTP sync once the firewall WAN is online (`show sntp statistics`, `show time`); syslog to the SIEM
+- Firmware upgrade to the newest YA.16.11 release: an HPE support case (Nov 29 to Dec 2) closed with no download access, and AOS-Switch has no free cloud update path. Risk accepted for the lab; before promotion, obtain the firmware legitimately or replace the switch ([R-02](risk-register.md))
+- Syslog to the SIEM
 - Mirror port for Security Onion
 - A VLAN for the physical test endpoint
 

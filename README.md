@@ -38,22 +38,22 @@ game consoles                                Access point  Proxmox   Test endpoi
 
 | Role | Device | Status |
 |---|---|---|
-| Firewall | Sophos XGS 136 running OPNsense (community NPU driver) | Installed, patched, VLANs and rules in place |
-| Switch | Aruba 2530-24G-PoE+ (J9773A) | Configured and verified |
-| Wireless | Aruba AP-505 (Instant mode) | Arrival-tested; setup pending |
-| Hypervisor | Dell Precision 3450 SFF, Proxmox VE | Delivered; arrival checks pending |
-| Lab uplink | TRENDnet TMO-312C MoCA 2.5 adapters (pair) | Disconnected pending a modem-side filter (R-08) |
+| Firewall | Sophos XGS 136 running OPNsense 26.7.10 (community NPU driver) | In service; rules verified in every zone |
+| Switch | Aruba 2530-24G-PoE+ (J9773A) | In service; time synced from the firewall; firmware update blocked (R-02) |
+| Wireless | Aruba AP-505 (Instant 8.13) | In service: three networks on HOME, IOT and GUEST |
+| Hypervisor | Dell Precision 3450 SFF, Proxmox VE | In service on LAB; RAM, storage and NIC upgrades ordered |
+| Lab uplink | TRENDnet TMO-312C MoCA 2.5 adapters (pair) | In service with a modem-side MoCA filter; R-08 on a one-week watch |
 | Rack | 9U four-post open frame, 1U PDU | Assembled |
-| Test endpoint | HP Pavilion 10 (Linux) | Planned |
+| Admin console | HP Pavilion 10 | Under consideration as a dedicated admin workstation |
 
 ## Network segmentation
 
 | VLAN | Name | Purpose | Policy |
 |---|---|---|---|
-| 10 | MGMT | Switch, AP and firewall management | Reachable only from MGMT (admin workstation exception pending); internet HTTPS only, for updates |
+| 10 | MGMT | Switch, AP and firewall management | Reachable only from MGMT (admin workstation exception pending); internet HTTPS only, for updates; temporary exception E-02 for AP firmware |
 | 20 | HOME | Household devices (after promotion) | Internet; may start sessions to IOT; no access to MGMT or LAB except the admin workstation (pending) |
 | 30 | IOT | Smart devices | Internet only |
-| 40 | GUEST | Visitors | Internet only; client isolation on the AP (planned) |
+| 40 | GUEST | Visitors | Internet only; guests isolated from each other by AP rules; DNS forced through the firewall |
 | 50 | LAB | Proxmox host and VMs | No access to any other zone; internet on a rule that can be switched off |
 
 The full access matrix is in [docs/network-security-policy.md](docs/network-security-policy.md). Each VLAN has its own /24 subnet, numbered to match the VLAN ID, with the gateway on the firewall. The switch is layer 2 only; all routing and filtering happens on the firewall.
@@ -64,6 +64,10 @@ The full access matrix is in [docs/network-security-policy.md](docs/network-secu
 |---|---|
 | [docs/firewall-setup.md](docs/firewall-setup.md) | Sophos XGS 136 to OPNsense: arrival checks, install decision, patching, VLAN trunk, lockout-safe cutover, rules |
 | [docs/network-security-policy.md](docs/network-security-policy.md) | VLAN access matrix: zones, allowed flows, exceptions, rule pattern |
+| [docs/proxmox-setup.md](docs/proxmox-setup.md) | Dell Precision with Proxmox VE: arrival checks, install, two-factor, the VLAN parent finding, upgrades |
+| [docs/access-point-setup.md](docs/access-point-setup.md) | Aruba AP-505: firmware from end-of-maintenance to current, wireless networks, guest isolation |
+| [docs/verification.md](docs/verification.md) | Zone tests from client devices, with expected and actual results |
+| [docs/triage-log.md](docs/triage-log.md) | Firewall events investigated by hand, with verdicts |
 | [docs/switch-setup.md](docs/switch-setup.md) | Aruba 2530: recovery from a previous owner's password, hardening, VLANs, verification |
 | [docs/moca-uplink.md](docs/moca-uplink.md) | Ethernet over coax between rooms: performance baseline and encryption |
 | [docs/rack-layout.md](docs/rack-layout.md) | Rack elevation and cabling conventions |
@@ -76,19 +80,25 @@ The full access matrix is in [docs/network-security-policy.md](docs/network-secu
 ## Progress
 
 - [x] Rack and PDU assembled
-- [x] MoCA uplink installed, speed-tested and encrypted; band interference incident (IR-2026-002). Recurred Dec 2: uplink disconnected pending a modem-side filter
+- [x] MoCA uplink installed, speed-tested and encrypted; band interference incident (IR-2026-002). Recurred Dec 2; fixed Dec 5 with a modem-side MoCA filter
 - [x] Switch reset, hardened, segmented and verified; baseline saved
 - [x] Switch web management restricted to HTTPS (self-signed certificate); new baseline saved
 - [x] Access point arrival test: PoE+ power and Instant firmware confirmed
-- [ ] Access point: Instant setup and SSID-to-VLAN mapping
 - [x] Firewall: OPNsense installed and patched, all copper ports verified, VLAN trunk to the switch, management moved to VLAN 10
 - [x] Network security policy written and implemented as default-deny rules for all five zones; DHCP for client zones
-- [x] Switch uses the firewall as default gateway and time source
-- [ ] Per-zone rule verification from client devices
-- [ ] Proxmox host: install, VLAN-aware bridge, migrate the VirtualBox lab
+- [x] Switch uses the firewall as default gateway and time source; sync confirmed
+- [x] Proxmox host: arrival checks, install, two-factor login, in service on LAB
+- [x] VLAN parent misconfiguration found and fixed during the first client tests
+- [x] Access point: firmware upgraded from end-of-maintenance, three networks mapped to VLANs, open setup network removed (R-09 closed)
+- [x] Per-zone rule verification from client devices: eight tests passed; policy promoted to v1.0
+- [x] Cold-start recovery test passed
+- [x] GUEST DNS forced through the firewall; IPv6 checked
+- [ ] Proxmox upgrades (RAM, storage, mirror NIC), backups, migrate the lab VMs
+- [ ] Attack VLAN for Kali, separated from the lab targets
 - [ ] SOC stack: Splunk, Wazuh, Security Onion (mirror port)
+- [ ] Firewall hardening and monitoring: DNS enforcement, IPv6, management hardening, remote logging, IDS
 - [ ] Promotion: firewall becomes the household perimeter
 
 ## Skills demonstrated
 
-Network design and VLAN segmentation · switch hardening (ArubaOS-Switch CLI) · password recovery and factory reset procedures · serial console access · MoCA networking · configuration baselining and sanitization · risk acceptance with compensating controls · firewall policy design and rule implementation (OPNsense) · lockout-safe change planning · firmware supply-chain verification · structured troubleshooting and change documentation
+Network design and VLAN segmentation · layer-2 troubleshooting · control verification and evidence · event triage · hypervisor deployment and MFA · switch hardening (ArubaOS-Switch CLI) · password recovery and factory reset procedures · serial console access · MoCA networking · configuration baselining and sanitization · risk acceptance with compensating controls · firewall policy design and rule implementation (OPNsense) · lockout-safe change planning · firmware supply-chain verification · structured troubleshooting and change documentation

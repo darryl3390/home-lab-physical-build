@@ -1,14 +1,15 @@
 # Sophos XGS 136 with OPNsense (FW01)
 
-**Result:** a used Sophos XGS 136 was checked on arrival, converted to OPNsense with a community driver for its front ports, patched, verified port by port, and placed at the centre of the lab: five VLAN gateways on a single trunk to the switch, management moved onto VLAN 10, and default-deny rules for every zone, written from the lab's [network security policy](network-security-policy.md). Completed December 3, 2026.
+**Result:** a used Sophos XGS 136 was checked on arrival, converted to OPNsense with a community driver for its front ports, patched, verified port by port, and placed at the centre of the lab: five VLAN gateways on a single trunk to the switch, management moved onto VLAN 10, and default-deny rules for every zone, written from the lab's [network security policy](network-security-policy.md). Completed December 3, 2026; updated through December 7 with a VLAN fix found during the first client tests, a patch, an access point exception, guest DNS enforcement and full zone verification (section 8).
 
 | | |
 |---|---|
 | Hardware | Sophos XGS 136: x86 host plus a Marvell ARMADA network coprocessor that owns the 12 copper and 2 SFP front ports |
-| Software | OPNsense 26.7 with the community `os-xgs-npu` driver ([npuforge](https://npuforge.org)), alpha |
+| Software | OPNsense 26.7.10 with the community `os-xgs-npu` driver ([npuforge](https://npuforge.org)), alpha |
 | Role | Perimeter firewall and router for all lab VLANs; DNS resolver, DHCP and NTP for the zones |
 | Access | Web interface on VLAN 10 only (HTTPS, self-signed certificate); serial console over micro-USB |
 | Related risks | [R-04, R-06](risk-register.md) |
+| Results | [verification.md](verification.md) |
 
 ---
 
@@ -70,7 +71,7 @@ All five VLANs reach the switch over one tagged trunk, from firewall Port12 to s
 
 **Phase 1: build while still connected**
 - Port12 removed from the default LAN bridge and used as the trunk parent.
-- VLANs 10, 20, 30, 40 and 50 created on Port12.
+- VLANs 10, 20, 30, 40 and 50 created on Port12. (The first client tests on Dec 5 showed that three of these had ended up on the wrong parent interface; see section 8.)
 - HOME, IOT, GUEST and LAB assigned as interfaces with static gateway addresses. VLAN 10 was left unassigned, because its address was still in use on the old LAN.
 
 **Phase 2: cutover**
@@ -111,7 +112,21 @@ All three were found by reading each zone's rule list against the policy before 
 |---|---|
 | DNS | Unbound recursive resolver answering on each zone's gateway with DNSSEC validation (support and hardening both on) |
 | DHCP | Dnsmasq for HOME, IOT and GUEST, with a pool in each zone above a reserved block for fixed devices. Dnsmasq's own DNS is disabled (port 0) so it does not clash with Unbound. MGMT and LAB use static addressing |
-| NTP | The firewall serves time to the zones. The switch now uses the firewall as its default gateway and SNTP server; it syncs once the firewall's WAN is online, which ends the switch's clock resetting after a power loss |
+| NTP | The firewall serves time to the zones. The switch, access point and Proxmox host all sync from it; switch sync confirmed Dec 5, which ended the switch's clock resetting after a power loss |
+
+## 8. Changes after go-live (Dec 5–7, 2026)
+
+**Finding: VLAN parent misconfiguration (Dec 5).** When the first client joined LAB (the Proxmox host), it could not reach its gateway: "Destination Host Unreachable" from the host itself, and no blocks in the firewall log. The switch showed VLAN 50 correctly, which placed the fault on the firewall. The VLAN devices for IOT, GUEST and LAB were attached to the wrong parent interface instead of the trunk port, so those three zones could never have passed traffic. All five now use the trunk. The full diagnosis is in [proxmox-setup.md](proxmox-setup.md#5-finding-vlan-parent-misconfiguration). It had gone unnoticed because no zone except MGMT had a client yet.
+
+**Patch (Dec 5).** Updated to OPNsense 26.7.10, which fixes a Dnsmasq vulnerability. Dnsmasq serves DHCP on three zones.
+
+**Named admin account.** Created for daily use; two-factor login and disabling root are next on the hardening list.
+
+**Exception E-02 (Dec 6).** The access point's cloud firmware upgrade needed TCP/UDP 80 and 8200, which the HTTPS-only management rule blocks. A logged rule allows only the access point's address on those ports, through an alias, and stays disabled except during an upgrade. See [access-point-setup.md](access-point-setup.md#3-firmware-from-end-of-maintenance-to-current).
+
+**GUEST DNS enforcement (Dec 7).** A Reject rule with logging, placed above the guest internet rule, blocks DNS (53) and DNS over TLS (853) to anything but the firewall, using an alias. Guests can no longer bypass the firewall's resolver with their own. DNS over HTTPS uses port 443 and needs DNS blocklists instead. The rule was placed above the internet allow because rules are evaluated top-down and the first match wins.
+
+**IPv6 check (Dec 7).** The WAN receives IPv6 from the ISP, but IPv6 is off on GUEST and its clients hold only link-local addresses, so no IPv6 path bypasses the IPv4 rules.
 
 ## Verification summary
 
@@ -123,12 +138,14 @@ All three were found by reading each zone's rule list against the policy before 
 | Trunk to switch | Port up at 1000FDx | Pass |
 | Switch to firewall over VLAN 10 | Ping replies | Pass |
 | Web interface from VLAN 10 after rules applied | Loads | Pass |
-| Per-zone rule tests from client devices | Allowed flows work; blocked flows fail and are logged | Pending: needs the access point for HOME, IOT and GUEST clients |
+| Per-zone rule tests from client devices | Allowed flows work; blocked flows fail and are logged | Pass, Dec 6–7: eight tests, all passed ([verification.md](verification.md)) |
 
 ## Open items
 
-- Per-zone verification tests, recorded as a pass/fail table (after the access point is set up)
 - Admin-workstation exception E-01
-- WAN at the rack, which depends on resolving the MoCA interference ([R-08](risk-register.md)); after that, confirm SNTP sync on the switch
-- Syslog from the firewall and switch to the SIEM (policy item L1)
+- Two-factor login for the admin account, then disable root (single-user mode over the serial console stays the recovery path)
+- DNS enforcement on HOME, IOT and LAB
+- No-log rules for known noise (NetBIOS, IGMP, mDNS) before logs go to the SIEM
+- Syslog from the firewall and switch to the SIEM (policy item L1); Suricata IDS
+- Traffic shaping (FQ-CoDel) at promotion, when the connection is shared
 - SFP port test when modules are available

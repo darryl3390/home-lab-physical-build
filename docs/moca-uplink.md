@@ -53,7 +53,17 @@ After the November 28 reset, the adapters defaulted to D-Ext, D-Low and D-High a
 
 **Update, Dec 2, 2026:** the household slowdown returned with the band settings confirmed unchanged on both adapters, so band selection reduced the interference without eliminating it. The likely cause is the MoCA signal reaching the cable modem's input at full strength and overloading its receiver. The uplink is disconnected until a MoCA filter (rated for MoCA 2.5, passing the cable band) is installed on the modem's coax input; see R-08 in the [risk register](risk-register.md).
 
-The filter remains an open item if the entry point becomes accessible; see the [risk register](risk-register.md).
+**Update, Dec 5, 2026: fixed.** A MoCA filter was fitted on the modem's coax input and the uplink reconnected. Household Wi-Fi upload recovered from about 21 Mbps to 52 Mbps, the plan's ceiling, and held across five tests with MoCA connected:
+
+| Test (household Wi-Fi) | Download | Upload | Jitter |
+|---|---|---|---|
+| Before the filter, MoCA connected | 446 Mbps | 20.8 Mbps | 5 ms |
+| Filter on, MoCA disconnected | 512 Mbps | 51.5 Mbps | 2 ms |
+| Filter on, MoCA connected (five tests) | 455–539 Mbps | 51.4–52.3 Mbps | 1–4 ms |
+
+Clients on the lab's wireless networks measured 517–823 Mbps down and about 52 up on Dec 6. R-08 stays open for a one-week watch, since the Dec 2 recurrence appeared days after the first fix.
+
+A point-of-entry filter at the house's coax entry remains an open item if that point becomes accessible; see R-01 in the [risk register](risk-register.md).
 
 ## Evidence
 
