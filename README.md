@@ -8,6 +8,10 @@ This repository documents how the lab is designed, built, hardened and verified,
 
 > All IP addresses, serial numbers and credentials are omitted from this repository.
 
+![Physical network architecture](docs/images/architecture/homelab-physical-architecture_v3.0.png)
+
+Full design, zones, controls and design decisions: [docs/architecture.md](docs/architecture.md)
+
 ---
 
 ## Goals
@@ -62,6 +66,7 @@ The full access matrix is in [docs/network-security-policy.md](docs/network-secu
 
 | Document | Contents |
 |---|---|
+| [docs/architecture.md](docs/architecture.md) | How the lab fits together: topology, zones and trust, port map, controls by layer, design decisions, target state |
 | [docs/firewall-setup.md](docs/firewall-setup.md) | Sophos XGS 136 to OPNsense: arrival checks, install decision, patching, VLAN trunk, lockout-safe cutover, rules |
 | [docs/network-security-policy.md](docs/network-security-policy.md) | VLAN access matrix: zones, allowed flows, exceptions, rule pattern |
 | [docs/proxmox-setup.md](docs/proxmox-setup.md) | Dell Precision with Proxmox VE: arrival checks, install, two-factor, the VLAN parent finding, upgrades |
@@ -102,3 +107,7 @@ The full access matrix is in [docs/network-security-policy.md](docs/network-secu
 ## Skills demonstrated
 
 Network design and VLAN segmentation · layer-2 troubleshooting · control verification and evidence · event triage · hypervisor deployment and MFA · switch hardening (ArubaOS-Switch CLI) · password recovery and factory reset procedures · serial console access · MoCA networking · configuration baselining and sanitization · risk acceptance with compensating controls · firewall policy design and rule implementation (OPNsense) · lockout-safe change planning · firmware supply-chain verification · structured troubleshooting and change documentation
+
+---
+
+Detection lab: [soc-homelab](https://github.com/Darryl3390/soc-homelab) · Profile: [Darryl3390](https://github.com/Darryl3390)
