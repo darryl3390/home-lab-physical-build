@@ -1,13 +1,13 @@
 # Sophos XGS 136 with OPNsense (FW01)
 
-**Result:** a used Sophos XGS 136 was checked on arrival, converted to OPNsense with a community driver for its front ports, patched, verified port by port, and placed at the centre of the lab: five VLAN gateways on a single trunk to the switch, management moved onto VLAN 10, and default-deny rules for every zone, written from the lab's [network security policy](network-security-policy.md). Completed December 3, 2026; updated through December 7 with a VLAN fix found during the first client tests, a patch, an access point exception, guest DNS enforcement and full zone verification (section 8).
+**Result:** a used Sophos XGS 136 was checked on arrival, converted to OPNsense with a community driver for its front ports, patched, verified port by port, and placed at the centre of the lab: five VLAN gateways on a single trunk to the switch, management moved onto VLAN 10, and default-deny rules for every zone, written from the lab's [network security policy](network-security-policy.md). Completed December 3, 2026; updated through December 10 with a VLAN fix found during the first client tests, patches and a driver update, management hardening (root disabled, two-factor login), an access point exception, DNS enforcement on every client zone and full zone verification (section 8).
 
 | | |
 |---|---|
 | Hardware | Sophos XGS 136: x86 host plus a Marvell ARMADA network coprocessor that owns the 12 copper and 2 SFP front ports |
-| Software | OPNsense 26.7.10 with the community `os-xgs-npu` driver ([npuforge](https://npuforge.org)), alpha |
+| Software | OPNsense 26.7.11 with the community `os-xgs-npu` driver v0.2.0-alpha.3.1 ([npuforge](https://npuforge.org)) |
 | Role | Perimeter firewall and router for all lab VLANs; DNS resolver, DHCP and NTP for the zones |
-| Access | Web interface on VLAN 10 only (HTTPS, self-signed certificate); serial console over micro-USB |
+| Access | Web interface on VLAN 10 only (HTTPS, self-signed certificate), named admin account with two-factor login, root disabled; serial console over micro-USB or the RJ45 console port |
 | Related risks | [R-04, R-06](risk-register.md) |
 | Results | [verification.md](verification.md) |
 
@@ -21,7 +21,7 @@ The unit was tested under its original Sophos firmware before anything was chang
 |---|---|
 | Physical condition, power, fans, status LEDs | Pass |
 | Web interface on the default LAN port | Loaded the factory "Welcome to Sophos Firewall" screen: unregistered, no previous owner's configuration. Setup wizard deliberately not run, so the serial number was never registered to an account |
-| Serial console | Pass on the micro-USB console port at 38400 baud. The RJ45 console port with a USB-C console cable produced no output |
+| Serial console | Pass on the micro-USB console port at 38400 baud. The RJ45 console port with a USB-C console cable produced no output at first; it was later confirmed working (Dec 8–10), so the first attempt was a connection error |
 | Firmware recorded | SFOS 21.5.0 (model and version recorded; serial number kept private) |
 | Port link lights | Ports 1–2 linked. Ports 3 and up stayed dark, most likely because the factory configuration enables only the default LAN and WAN ports |
 
@@ -114,19 +114,30 @@ All three were found by reading each zone's rule list against the policy before 
 | DHCP | Dnsmasq for HOME, IOT and GUEST, with a pool in each zone above a reserved block for fixed devices. Dnsmasq's own DNS is disabled (port 0) so it does not clash with Unbound. MGMT and LAB use static addressing |
 | NTP | The firewall serves time to the zones. The switch, access point and Proxmox host all sync from it; switch sync confirmed Dec 5, which ended the switch's clock resetting after a power loss |
 
-## 8. Changes after go-live (Dec 5–7, 2026)
+## 8. Changes after go-live (Dec 5–10, 2026)
 
 **Finding: VLAN parent misconfiguration (Dec 5).** When the first client joined LAB (the Proxmox host), it could not reach its gateway: "Destination Host Unreachable" from the host itself, and no blocks in the firewall log. The switch showed VLAN 50 correctly, which placed the fault on the firewall. The VLAN devices for IOT, GUEST and LAB were attached to the wrong parent interface instead of the trunk port, so those three zones could never have passed traffic. All five now use the trunk. The full diagnosis is in [proxmox-setup.md](proxmox-setup.md#5-finding-vlan-parent-misconfiguration). It had gone unnoticed because no zone except MGMT had a client yet.
 
 **Patch (Dec 5).** Updated to OPNsense 26.7.10, which fixes a Dnsmasq vulnerability. Dnsmasq serves DHCP on three zones.
 
-**Named admin account.** Created for daily use; two-factor login and disabling root are next on the hardening list.
+**Management hardening (Dec 5–10).** A named admin account is used for all work and root is disabled. On Dec 8 the console login failed: with root disabled, the admin account had no login shell, so it could not sign in at the serial console. Giving it a login shell fixed this; rollback through the ZFS boot menu needs no login at all. On Dec 10 two-factor login was enabled: a Local + TOTP authentication server is the only login source for the web interface. It was verified with the built-in access tester and a fresh browser session (password alone denied, password plus code accepted). The serial console stays password-only as the recovery path.
 
 **Exception E-02 (Dec 6).** The access point's cloud firmware upgrade needed TCP/UDP 80 and 8200, which the HTTPS-only management rule blocks. A logged rule allows only the access point's address on those ports, through an alias, and stays disabled except during an upgrade. See [access-point-setup.md](access-point-setup.md#3-firmware-from-end-of-maintenance-to-current).
 
 **GUEST DNS enforcement (Dec 7).** A Reject rule with logging, placed above the guest internet rule, blocks DNS (53) and DNS over TLS (853) to anything but the firewall, using an alias. Guests can no longer bypass the firewall's resolver with their own. DNS over HTTPS uses port 443 and needs DNS blocklists instead. The rule was placed above the internet allow because rules are evaluated top-down and the first match wins.
 
 **IPv6 check (Dec 7).** The WAN receives IPv6 from the ISP, but IPv6 is off on GUEST and its clients hold only link-local addresses, so no IPv6 path bypasses the IPv4 rules.
+
+**Driver and OPNsense update (Dec 10).** Handled as one maintenance window, in two separate steps so any fault could be traced to one change:
+
+| Step | Change | Safeguard | Result |
+|---|---|---|---|
+| 1 | `os-xgs-npu` driver v0.2.0-alpha.2 to alpha.3.1. The release fixes a coprocessor panic reported on another XGS 136 and adds automatic driver rebuilds after OPNsense kernel updates | ZFS boot-environment snapshot and a configuration backup first | Rebuilt for the running kernel in under three minutes; clean reboot, no console errors, coprocessor healthy |
+| 2 | OPNsense 26.7.10_2 to 26.7.11: 70 packages including base and kernel | A second snapshot and backup | The driver rebuilt itself for the new kernel during the update, before the automatic reboot. Back in about four minutes; the driver's kernel stamp matched the booted kernel |
+
+After each step: internet from every zone, wireless addresses on every network, switch and access point reachable, exception E-02 still disabled. Both snapshots are kept for a few days as rollback points.
+
+**DNS enforcement on every client zone (Dec 10).** The GUEST rule was repeated on HOME, IOT and LAB, each placed above its zone's internet rule. Tested from a client in each zone: a direct lookup to a public resolver is refused and logged, and the same lookup through the zone gateway resolves. See [verification.md](verification.md) test 9.
 
 ## Verification summary
 
@@ -138,13 +149,13 @@ All three were found by reading each zone's rule list against the policy before 
 | Trunk to switch | Port up at 1000FDx | Pass |
 | Switch to firewall over VLAN 10 | Ping replies | Pass |
 | Web interface from VLAN 10 after rules applied | Loads | Pass |
-| Per-zone rule tests from client devices | Allowed flows work; blocked flows fail and are logged | Pass, Dec 6–7: eight tests, all passed ([verification.md](verification.md)) |
+| Per-zone rule tests from client devices | Allowed flows work; blocked flows fail and are logged | Pass, Dec 6–10: ten tests, all passed ([verification.md](verification.md)) |
+| Two-factor login | Password alone denied; password plus code accepted | Pass, Dec 10 |
+| Driver and OPNsense update | Driver built for the booted kernel; all zones working | Pass, Dec 10 |
 
 ## Open items
 
 - Admin-workstation exception E-01
-- Two-factor login for the admin account, then disable root (single-user mode over the serial console stays the recovery path)
-- DNS enforcement on HOME, IOT and LAB
 - No-log rules for known noise (NetBIOS, IGMP, mDNS) before logs go to the SIEM
 - Syslog from the firewall and switch to the SIEM (policy item L1); Suricata IDS
 - Traffic shaping (FQ-CoDel) at promotion, when the connection is shared

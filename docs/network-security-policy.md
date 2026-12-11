@@ -82,7 +82,7 @@ Every zone's rules follow the same ordered pattern on the firewall, so the rule 
 4. Block, and log, anything destined for the firewall itself.
 5. Allow everything that is not internal: the internet.
 
-The built-in anti-lockout rule keeps the web interface reachable from MGMT, and the default "allow everything" rules on MGMT are disabled. GUEST also rejects DNS and DNS over TLS to anything but the firewall (Dec 7), placed above its internet rule; the same rule is planned for HOME, IOT and LAB. See [firewall-setup.md](firewall-setup.md) for the build.
+The built-in anti-lockout rule keeps the web interface reachable from MGMT, and the default "allow everything" rules on MGMT are disabled. Every client zone also rejects DNS and DNS over TLS to anything but the firewall (GUEST Dec 7; HOME, IOT and LAB Dec 10), placed above its internet rule. See [firewall-setup.md](firewall-setup.md) for the build.
 
 ## Logging, review and exceptions
 

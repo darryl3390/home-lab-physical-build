@@ -8,7 +8,7 @@
 | Software | Proxmox VE, no-subscription repository, fully updated |
 | Role | Hypervisor for the lab VMs and the detection stack |
 | Network | Static address on the LAB VLAN (switch access port, untagged); gateway, DNS and time from the firewall |
-| Access | Web interface and SSH; two-factor login on every account. Reached from a LAB port, because policy blocks MGMT from LAB |
+| Access | Web interface and SSH; two-factor login on every account. Reached from the LAB admin endpoint ([admin-endpoint.md](admin-endpoint.md)), because policy blocks MGMT from LAB |
 | Related risks | [R-10](risk-register.md) |
 
 ---

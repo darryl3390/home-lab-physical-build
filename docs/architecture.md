@@ -34,7 +34,7 @@ flowchart TB
     SW["Switch: Aruba 2530-24G-PoE+<br/>layer 2 only"]
     AP["Access point: Aruba AP-505<br/>3 wireless networks"]
     PVE["Proxmox VE host<br/>Dell Precision 3450"]
-    TEST["Test endpoint<br/>(LAB access port)"]
+    TEST["Admin endpoint LAB-ADM01<br/>(LAB access port)"]
     ADMIN["Admin laptop<br/>(MGMT access port)"]
 
     ISP --- MOCA --- FW
@@ -52,9 +52,9 @@ The household network is unchanged during the lab phase: household devices still
 | VLAN | Zone | Trust | Contents | Reaches |
 |---|---|---|---|---|
 | 10 | MGMT | Highest | Firewall, switch and AP management interfaces | Firewall services; internet over HTTPS only, for updates |
-| 20 | HOME | Medium | Household laptops and phones (after promotion); admin workstation | Internet; may start sessions to IOT for casting |
-| 50 | LAB | Contained | Proxmox host, SIEM, practice and deliberately vulnerable VMs, test endpoint | Internet on a rule that can be cut; nothing internal |
-| 30 | IOT | Low | Smart TV, streaming devices, smart plugs | Internet only |
+| 20 | HOME | Medium | Household laptops and phones (after promotion); admin workstation | Internet; may start sessions to IOT for casting; DNS forced through the firewall |
+| 50 | LAB | Contained | Proxmox host, SIEM, practice and deliberately vulnerable VMs, admin endpoint | Internet on a rule that can be cut; nothing internal; DNS forced through the firewall |
+| 30 | IOT | Low | Smart TV, streaming devices, smart plugs | Internet only; DNS forced through the firewall |
 | 40 | GUEST | Untrusted | Visitor devices | Internet only; isolated from each other; DNS forced through the firewall |
 
 ```mermaid
@@ -83,7 +83,7 @@ Arrows show who may **start** a session. Replies return automatically because th
 
 | Component | Hardware / software | Role | Management access |
 |---|---|---|---|
-| Firewall | Sophos XGS 136 running OPNsense 26.7.10 with the community NPU driver | Router and firewall for all VLANs; Unbound DNS resolver with DNSSEC; Dnsmasq DHCP for HOME, IOT and GUEST; NTP for every zone | HTTPS on VLAN 10 only; serial console (micro-USB, 38400 baud) |
+| Firewall | Sophos XGS 136 running OPNsense 26.7.11 with the community NPU driver | Router and firewall for all VLANs; Unbound DNS resolver with DNSSEC; Dnsmasq DHCP for HOME, IOT and GUEST; NTP for every zone | HTTPS on VLAN 10 only, two-factor login, root disabled; serial console (micro-USB or RJ45, 38400 baud) |
 | Switch | Aruba 2530-24G-PoE+ (J9773A), ArubaOS-Switch | Layer-2 VLAN switching; PoE+ for the AP; time from the firewall | SSH and HTTPS on VLAN 10 only; serial console (9600 baud) |
 | Access point | Aruba AP-505, Instant 8.13 | Wireless networks for HOME (WPA3), IOT (WPA2 for older devices) and GUEST (WPA3, client isolation) | HTTPS on VLAN 10; time from the firewall |
 | Hypervisor | Dell Precision 3450 SFF (Core i7-10700), Proxmox VE | Hosts lab VMs on VLAN 50 | Web interface and SSH from LAB, two-factor on every account |
@@ -123,7 +123,7 @@ Unused ports are disabled rather than left on the default VLAN, and the default 
 client → switch access port → trunk (tagged) → firewall VLAN interface → zone rules → NAT on WAN → MoCA adapter → coax → MoCA adapter → ISP gateway → internet
 
 **Administration:**
-admin workstation on a VLAN 10 access port → switch, firewall or AP management address. Proxmox is administered from a LAB port, because policy blocks MGMT from reaching LAB.
+admin workstation on a VLAN 10 access port → switch, firewall or AP management address. Proxmox is administered from the LAB admin endpoint ([admin-endpoint.md](admin-endpoint.md)), because policy blocks MGMT from reaching LAB.
 
 **Supporting services:** every zone uses its own gateway address on the firewall for DNS (Unbound, DNSSEC-validated) and, where the policy allows, NTP. The switch, AP and Proxmox host all take time from the firewall, which keeps log timestamps consistent once logs go to the SIEM.
 
@@ -133,10 +133,10 @@ admin workstation on a VLAN 10 access port → switch, firewall or AP management
 |---|---|
 | Physical | Devices stay unplugged from the network until their setup step; cables labeled at both ends; serial console for out-of-band recovery |
 | Link (L2) | VLAN separation on the switch; unused ports disabled; management isolated to VLAN 10; VLAN 1 DHCP client removed |
-| Network (L3/L4) | Default-deny zone rules in a fixed order on the firewall; blocks to internal networks and to the firewall itself logged; GUEST DNS and DNS-over-TLS forced to the firewall |
+| Network (L3/L4) | Default-deny zone rules in a fixed order on the firewall; blocks to internal networks and to the firewall itself logged; DNS and DNS-over-TLS forced to the firewall in every client zone |
 | Wireless | WPA3-SAE on HOME and GUEST; guest client isolation; open "SetMeUp" network removed; enforced DHCP |
 | Device hardening | Previous owner's switch configuration wiped; default SNMP read-write community removed; HTTPS-only switch management; AP moved off end-of-maintenance firmware; firewall image checksum verified and patched before configuration |
-| Identity | Unique strong passwords per device; two-factor login on Proxmox |
+| Identity | Unique strong passwords per device; root disabled; two-factor login on Proxmox and the firewall |
 | Transport between rooms | MoCA 2.5 Enhanced Privacy encryption on the coax link (compensating control for the missing point-of-entry filter, R-01) |
 | Change control | Backup before and after each change; sanitized baselines in [configs/](../configs/); [sanitize-config.sh](../scripts/sanitize-config.sh) strips secrets before commit |
 | Detection | Firewall block logs reviewed by hand in [triage-log.md](triage-log.md) until the SIEM is live |
@@ -181,7 +181,7 @@ flowchart TB
 | Lab migration | Domain controller, Windows client and Kali move from VirtualBox to Proxmox; the old virtual firewall is retired | Planned |
 | Attack VLAN | Kali leaves LAB so attack traffic crosses the firewall, where it's logged and inspected; no zone may start sessions into it; internet off by default | Designed (policy draft) |
 | SOC stack | Splunk and Wazuh on Proxmox; Security Onion on a switch mirror port; firewall and switch syslog to the SIEM (policy item L1) | Planned |
-| Firewall hardening | DNS enforcement on HOME, IOT and LAB; IPv6 policy; management hardening; Suricata IDS | Planned |
+| Firewall hardening | DNS enforcement on every zone and management hardening (root disabled, two-factor) done Dec 10; IPv6 policy and Suricata IDS remain | In progress |
 | Promotion | The firewall becomes the household perimeter and HOME, IOT and GUEST carry real traffic | Final step |
 
 ## 10. Constraints and accepted risks
